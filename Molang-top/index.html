@@ -109,8 +109,39 @@ body {
 			<div id="status-notice"></div>
 		</div>
 
-		<script src="index.js"></script>
+		<script src="index.js?v=d405f47"></script>
 		<script>
+
+(async function () {
+  const build = 'd405f47';
+  const link = new URL(location.href);
+  const retry = link.searchParams.get('u');
+  link.searchParams.delete('u');
+  if (retry !== null) history.replaceState(history.state, '', link);
+  try {
+    const res = await fetch('version.txt?t=' + Date.now(), {cache:'no-store', signal:AbortSignal.timeout(3500)});
+    const latest = res.ok ? (await res.text()).trim() : '';
+    if (/^[a-f0-9]{7,40}$/.test(latest) && latest !== build && latest !== retry) {
+      link.searchParams.set('u', latest);
+      location.replace(link);
+      return;
+    }
+  } catch (_) {}
+  const nativeFetch = window.fetch.bind(window);
+  window.fetch = (input, opts) => {
+    if (typeof input === 'string') {
+      const asset = new URL(input, location.href);
+      if (asset.origin === location.origin && asset.pathname.startsWith(new URL('.',location.href).pathname)
+          && /[/](index[.]pck|index([.]side)?[.]wasm|libmolphys[.]wasm)$/.test(asset.pathname)) {
+        asset.searchParams.set('v',build);
+        input = asset.href;
+      }
+    }
+    return nativeFetch(input,opts);
+  };
+  launchGame();
+})();
+function launchGame() {
 const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":40482828,"index.wasm":1508095},"focusCanvas":true,"gdextensionLibs":["libmolphys.wasm"],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
@@ -214,7 +245,8 @@ const engine = new Engine(GODOT_CONFIG);
 		}, displayFailureNotice);
 	}
 }());
-		</script>
+		}
+</script>
 	</body>
 </html>
 
